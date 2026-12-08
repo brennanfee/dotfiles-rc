@@ -1,6 +1,7 @@
 [global]
 flavor = "gfm"
 editorconfig = true
+cache-dir = "~/.cache/rumdl"
 
 [MD003]
 style = "atx"
