@@ -1,0 +1,7 @@
+Cascadia Code: 2407.24
+CommitMono: 143
+Google Sans Code: 7.001
+Lilex: 2.630
+Martian Mono: 1.1.0
+Nerd Fonts: 3.5.1
+OpenMoji: 17
