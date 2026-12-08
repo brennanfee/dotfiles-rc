@@ -11,7 +11,7 @@ now_if_args(function()
 
   require("conform").setup({
     formatters_by_ft = {
-      markdown = { "rumdl" },
+      markdown = { "rumdl", "cbfmt" },
     },
     format_on_save = {
       timeout_ms = 500,
