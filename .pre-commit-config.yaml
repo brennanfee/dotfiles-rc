@@ -47,6 +47,21 @@ repos:
     hooks:
       - id: gitleaks
 
+  - repo: https://github.com/rvben/rumdl-pre-commit
+    rev: v0.4.0
+    hooks:
+      - id: rumdl-check
+        args: [--fix]
+
+  - repo: local
+    hooks:
+      - id: cbfmt
+        name: cbfmt
+        entry: cbfmt --write
+        language: system
+        types_or: [markdown]
+        files: \.(md|markdown)$
+
   - repo: https://github.com/oxc-project/mirrors-oxlint
     rev: v1.89.0
     hooks:
