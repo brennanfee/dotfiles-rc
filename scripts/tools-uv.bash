@@ -239,7 +239,10 @@ function housekeeping() {
 }
 
 function install_common_tools() {
-  uv tool install ansible --with cryptography --with paramiko --with dnspython
+
+  uv tool install ansible-dev-tools --with dnspython --with "molecule-plugins[vagrant]" \
+    --with "molecule-plugins[docker]" --with "molecule-plugins[podman]" \
+    --with-executables-from "ansible-builder,ansible-core,ansible-creator,ansible-dev-environment,ansible-lint,ansible-navigator,ansible-sign,molecule"
 
   uv tool install invoke # may remove in favor of Mise tasks
   uv tool install pre-commit
@@ -255,9 +258,6 @@ function install_dev_tools() {
   if [[ ! "${g_include_dev_tools}" == "true" ]]; then
     return
   fi
-
-  uv tool install molecule --with molecule-plugins \
-    --with "molecule-plugins[vagrant]" --with python-vagrant --with dnspython
 
   uv tool install checkov
   uv tool install bandit
