@@ -45,6 +45,12 @@ HISTFILESIZE=200000
 HISTSIZE=10000
 HISTFILE="${XDG_STATE_HOME:-$(user_dirs STATE)}/bash/history"
 
+# Initialize it if needed
+[ -e "$HISTFILE" ] || { mkdir -p "$(dirname "$HISTFILE")" && (
+  umask 077
+  touch "$HISTFILE"
+); }
+
 # Append each command to the shared history file as soon as it finishes, so every
 # session's commands are available to the others. The in-memory list (up-arrow)
 # stays local to each shell; Ctrl-R merges them, see 80-third-party-fzf.bash.

@@ -24,16 +24,11 @@ function command_exists {
 
 function source_if {
   if [[ -f "$1" ]]; then
-    # shellcheck source=/dev/null
-    log "Sourcing: '$1'"
     builtin source "$1"
-  else
-    log "File '$1' does not exist, skipping sourcing it."
   fi
 }
 
 function load_bash_completions {
-  log_early "Starting bash completions loop."
   local file
   local dotfiles="${USER_DIRS_DOTFILES}"
 
@@ -103,7 +98,13 @@ function set_basic_options {
   # HISTTIMEFORMAT="%Y-%m-%d %H:%M:%S  "
   HISTFILESIZE=200000
   HISTSIZE=10000
-  HISTFILE="${XDG_STATE_HOME:-$(user_dirs STATE)}/bash/history"
+  HISTFILE="${XDG_STATE_HOME:-$HOME/.local/state}/bash/history"
+
+  # Initialize it if needed
+  [ -e "$HISTFILE" ] || { mkdir -p "$(dirname "$HISTFILE")" && (
+    umask 077
+    touch "$HISTFILE"
+  ); }
 
   if [[ "${PROMPT_COMMAND[*]:-}" != *"history -a"* ]]; then
     PROMPT_COMMAND+=$'\nhistory -a'
@@ -234,7 +235,9 @@ function bashrc_main {
 
   load_bash_completions
   ## Rebind the readline settings as the above load methods may have set the $INPUTRC env var
-  bind -f "${INPUTRC:-$HOME/.inputrc}"
+  if [[ -f "${HOME}/.inputrc" ]]; then
+    bind -f "${INPUTRC:-$HOME/.inputrc}"
+  fi
 
   PS1="[SSH] ${PS1}"
 

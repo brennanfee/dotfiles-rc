@@ -254,7 +254,9 @@ function bashrc_main {
 
   load_bash_completions
   ## Rebind the readline settings as the above load methods may have set the $INPUTRC env var
-  bind -f "${INPUTRC:-$HOME/.inputrc}"
+  if [[ -f "${HOME}/.inputrc" ]]; then
+    bind -f "${INPUTRC:-$HOME/.inputrc}"
+  fi
 
   source_local_bashrc
   mount_moose
