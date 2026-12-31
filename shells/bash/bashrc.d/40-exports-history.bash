@@ -41,30 +41,14 @@ HISTCONTROL="ignoreboth:erasedups"
 HISTIGNORE="&:[ ]*:[ \t]*:[fb]g:exit:ls:ls -la:sl:ll:la:lls:lla:pwd:cd:cd -:cdp:cdpp:cdd:cdi:cdt:cdtp"
 HISTIGNORE+=":cdm:cdmp:cdv:cdb:cdc:cdx:cdh:cdr:cdw:* --help:* -h:history:history *:man:man *:date"
 # HISTTIMEFORMAT="%Y-%m-%d %H:%M:%S  "
-HISTFILESIZE=20000
+HISTFILESIZE=200000
 HISTSIZE=10000
 HISTFILE="${XDG_STATE_HOME:-$(user_dirs STATE)}/bash/history"
 
-function historyclean {
-  local previous_exit_status=$?
-  log "calling historyclean"
-  if [[ -e "${HISTFILE}" ]]; then
-    local history_lock
-    exec {history_lock}< "${HISTFILE}" && flock -s ${history_lock}
-
-    history -n
-    history -w
-
-    # dedupe
-    tac "${HISTFILE}" | awk '! x[$0]++' | tac > "${HISTFILE}.tmp$$"
-    mv -f "${HISTFILE}.tmp$$" "${HISTFILE}"
-
-    history -c
-    history -r
-
-    flock -u ${history_lock}
-  fi
-  return $previous_exit_status
-}
-
-trap historyclean EXIT
+# Append each command to the shared history file as soon as it finishes, so every
+# session's commands are available to the others. The in-memory list (up-arrow)
+# stays local to each shell; Ctrl-R merges them, see 80-third-party-fzf.bash.
+# Don't rewrite HISTFILE from a single shell: that drops other sessions' commands.
+if [[ "${PROMPT_COMMAND[*]:-}" != *"history -a"* ]]; then
+  PROMPT_COMMAND+=$'\nhistory -a'
+fi

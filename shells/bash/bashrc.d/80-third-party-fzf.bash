@@ -37,9 +37,34 @@ if command_exists fzf; then
   if command_exists fd; then
     export FZF_DEFAULT_COMMAND='fd --type f --strip-cwd-prefix --hidden --follow --exclude .git --color=always'
     export FZF_CTRL_T_COMMAND="$FZF_DEFAULT_COMMAND"
+  elif command_exists fdfind; then
+    export FZF_DEFAULT_COMMAND='fdfind --type f --strip-cwd-prefix --hidden --follow --exclude .git --color=always'
+    export FZF_CTRL_T_COMMAND="$FZF_DEFAULT_COMMAND"
   fi
 
   eval "$(fzf --bash)"
+
+  # Ctrl-R: show this shell's history first, then every other session's.
+  # Overrides fzf's internal function; runs in a subshell so the shell's own
+  # in-memory history is untouched.
+  function __fzf_history_entries() {
+    (
+      set +o posix
+      HISTSIZE=-1
+      mine=$(mktemp) || exit
+      history -w "${mine}"
+      history -c
+      history -r "${HISTFILE}"
+      history -r "${mine}"
+      rm -f "${mine}"
+      { fc -lnr -2147483648 2> /dev/null | { fc -lr -2147483648 2> /dev/null | "$@"; } 3<&0; }
+    )
+  }
+
+  # Offsets in the merged list don't match the shell's own history, so deleting
+  # from the picker would remove the wrong entries
+  function __fzf_history_delete() { :; }
+  export FZF_CTRL_R_OPTS="--bind=shift-delete:ignore"
 
   # Emojis
   function femo() {
