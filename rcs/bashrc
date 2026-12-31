@@ -224,7 +224,7 @@ function log_duration_results {
   fi
 }
 
-function bashrc {
+function bashrc_main {
   local start
   start=$(date +%s.%N)
   log_early "------------------------------ START BASHRC ------------------------------"
@@ -267,7 +267,7 @@ function bashrc {
   log_early "------------------------------ FINISH BASHRC ------------------------------"
 }
 
-bashrc "$@"
+bashrc_main "$@"
 unset -f log_early
 unset -f load_base_functions
 unset -f reset_path
@@ -282,4 +282,4 @@ unset -f run_colorscripts
 unset -f log_preexec_arrays
 unset -f log_prompt_command
 unset -f log_duration_results
-unset -f bashrc
+unset -f bashrc_main

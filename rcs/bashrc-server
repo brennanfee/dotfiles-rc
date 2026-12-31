@@ -1,0 +1,256 @@
+#!/usr/bin/env bash
+
+### START Sourced Check
+sourced=0
+if [[ -n "${ZSH_VERSION:-}" ]]; then
+  [[ ${ZSH_EVAL_CONTEXT:-} =~ :file$ ]] && sourced=1 || sourced=0
+elif [[ -n "${BASH_VERSION:-}" ]]; then
+  (return 0 2>/dev/null) && sourced=1 || sourced=0
+else # All other shells: examine $0 for known shell binary filenames.
+  # Detects `sh` and `dash`; add additional shell filenames as needed.
+  case ${0##*/} in sh | -sh | dash | -dash) sourced=1 ;; *) sourced=0 ;; esac
+fi
+
+if [[ ${sourced} -ne 1 ]]; then
+  echo "This script should only be sourced, never called directly." >&2
+  exit 1
+fi
+unset sourced
+### END Sourced Check
+
+function command_exists {
+  command -v "$1" &>/dev/null && return 0 || return 1
+}
+
+function source_if {
+  if [[ -f "$1" ]]; then
+    # shellcheck source=/dev/null
+    log "Sourcing: '$1'"
+    builtin source "$1"
+  else
+    log "File '$1' does not exist, skipping sourcing it."
+  fi
+}
+
+function load_bash_completions {
+  log_early "Starting bash completions loop."
+  local file
+  local dotfiles="${USER_DIRS_DOTFILES}"
+
+  # Load bash completions
+  for file in "${dotfiles}"/shells/bash/completions/*.bash; do
+    source_if "${file}"
+  done
+}
+
+function source_local_bashrc {
+  # Local config, this should be last and never checked into source control (or if it is it should be host specific)
+  source_if "${HOME}/.bashrc.local"
+}
+
+function set_basic_options {
+  # Set bash to vi line edit mode
+  set -o vi
+
+  # Don't use ^D to exit
+  set -o ignoreeof
+
+  # Don't wait for job termination notification
+  set -o notify
+
+  # Don't allow redirection to overwrite existing files
+  set -o noclobber
+
+  ### Globbing ###
+  # Turn on extended globbing
+  shopt -s extglob
+  # Resolve filenames that start with . for globbing
+  shopt -s dotglob
+  # Fail if globbing doesn't find any files
+  # shopt -s failglob
+  # Use case-insensitive filename globbing
+  shopt -s nocaseglob
+  # Turn on globstar ** and nullglob
+  shopt -s globstar
+  shopt -s nullglob
+
+  # When changing directory small typos can be ignored by bash
+  # for example, cd /vr/lgo/apaache would find /var/log/apache
+  shopt -s cdspell
+
+  # Treat arguments to the cd-command as a variable name containing a directory to cd into.
+  shopt -s cdable_vars
+
+  # Check the window size after each command and update LINES/COLUMNS
+  shopt -s checkwinsize
+
+  # Turn off shell mail handling
+  shopt -u mailwarn
+
+  # Make bash append rather than overwrite the history on disk
+  shopt -s histappend
+
+  # Store multi-line commands in a single history entry
+  shopt -s cmdhist
+
+  # Show a history substitution line rather than directly executing it
+  shopt -s histverify
+
+  # History environment variables
+  HISTCONTROL="ignoreboth:erasedups"
+  HISTIGNORE="&:[ ]*:[ \t]*:[fb]g:exit:ls:ls -la:sl:ll:la:lls:lla:pwd:cd:cd -:cdp:cdpp:cdd:cdi:cdt:cdtp"
+  HISTIGNORE+=":cdm:cdmp:cdv:cdb:cdc:cdx:cdh:cdr:cdw:* --help:* -h:history:history *:man:man *:date"
+  # HISTTIMEFORMAT="%Y-%m-%d %H:%M:%S  "
+  HISTFILESIZE=20000
+  HISTSIZE=10000
+  HISTFILE="${XDG_STATE_HOME:-$(user_dirs STATE)}/bash/history"
+}
+
+function load_basic_aliases {
+  alias ls='ls $LS_OPTIONS --classify=always'
+  alias lsa="ls -ohA"
+  alias lss='ls -1 --classify=never'
+
+  alias sudo="sudo -H"
+  alias se="sudoedit"
+
+  alias la="ls -A"
+  alias ll="ls -oh"
+  alias lla="ls -ohA"
+  alias lls="ls -lhA"
+  alias ldir='ls -ohA --color=never | grep --color=never "^d"'
+
+  alias sl="ls"
+
+  alias md='mkdir -p'
+  alias mkdir="mkdir -p"
+
+  alias df='df -h'
+  alias du='du -h'
+
+  alias cls="clear"
+
+  # Set up alias for fd
+  if command_exists fdfind; then
+    alias fd="fdfind"
+  fi
+
+  if command_exists ansible-community; then
+    alias ansible="ansible-community"
+  fi
+
+  alias e="vim"
+}
+
+function load_git_aliases {
+  if command_exists git; then
+    alias g="git"
+    alias get="git"
+
+    alias gs="git status"
+    alias gss="git status -sb"
+
+    alias gpu="git push"
+    alias gpush="git push"
+
+    alias gp="git pull --all --ff-only"
+    alias gpl="git pull --all --ff-only"
+    alias gpull="git pull --all --ff-only"
+
+    alias gf="git fetch --all --tags"
+    alias ga="git-add-alias"
+    alias gc="git commit"
+    alias gco="git checkout"
+    alias gcl="git clone"
+    alias gd="git diff"
+    alias gds="git diff --cached"
+    alias gdc="git diff --cached"
+    alias gdt="git difftool -y"
+    alias gdts="git difftool -y --cached"
+    alias gdtc="git difftool -y --cached"
+    alias gmt="git mergetool -y"
+    alias gsw="git-switch-alias"
+    alias gr="git restore"
+    alias grs="git restore --staged"
+    alias gu="git restore --staged" # git unstage
+
+    # Since I use main and develop branches so much, add specific aliases to switch
+    # to those branches
+    alias gsm="git switch main"
+    alias gsd="git switch develop"
+    # I also also merge develop into main quite a lot
+    alias gmd="git merge develop --ff-only"
+    alias gmm="git merge main --ff-only"
+
+    alias gexp="git archive --format zip --output"
+
+    alias glog="git log --graph --pretty=oneline --abbrev-commit"
+  fi
+}
+
+dck_cmd=""
+if command_exists podman; then
+  dck_cmd="podman"
+elif command_exists docker; then
+  dck_cmd="docker"
+fi
+
+function compose_check_command {
+  if [[ ! -f docker-compose.yml ]]; then
+    echo "Error: no docker-compose.yml in '$(pwd)'. You're not in a folder where a docker compose command can be run." >&2
+    return 1
+  fi
+
+  sub=$1
+  shift 1
+
+  "$dck_cmd" compose "${sub}" "$@"
+}
+
+function load_docker_aliases {
+  if [[ "${dck_cmd}" == "" ]]; then
+    return
+  fi
+
+  # shellcheck disable=SC2139
+  alias ds="${dck_cmd} ps"
+  alias dcd="compose_check_command down"
+  alias dcu="compose_check_command up -d --pull always --remove-orphans"
+  alias dcr="compose_check_command up -d --pull always --remove-orphans"
+  alias dcp="compose_check_command pull"
+  # shellcheck disable=SC2139
+  alias dprune="${dck_cmd} image prune"
+}
+
+function bashrc_main {
+  # If not running interactively, don't do anything
+  if [[ $- != *i* ]]; then
+    return
+  fi
+
+  load_bash_completions
+  ## Rebind the readline settings as the above load methods may have set the $INPUTRC env var
+  bind -f "${INPUTRC:-$HOME/.inputrc}"
+
+  PS1="[SSH] ${PS1}"
+
+  set_basic_options
+
+  load_basic_aliases
+  load_git_aliases
+  load_docker_aliases
+
+  # Should be last thing loaded/executed (other than possibly logging)
+  source_local_bashrc
+}
+
+bashrc_main "$@"
+unset -f load_bash_completions
+unset -f set_basic_options
+unset -f load_basic_aliases
+unset -f load_git_aliases
+unset -f load_docker_aliases
+unset -f source_local_bashrc
+unset -f source_if
+unset -f command_exists
+unset -f bashrc_main
