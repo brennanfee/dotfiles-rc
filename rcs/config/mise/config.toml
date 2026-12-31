@@ -10,6 +10,9 @@ experimental = true
 disable_backends = ["asdf", "ubi"]
 idiomatic_version_file_enable_tools = ["python"]
 
+[settings.self_update]
+auto = true
+
 # [tool_alias]
 # php = "vfox:mise-plugins/vfox-php"
 
