@@ -48,7 +48,13 @@ if [[ "${BAT_BIN}" == "bat" || "${BAT_BIN}" == "batcat" ]]; then
     eval "$("${USER_DIRS_DOTFILES:-$(user_dirs DOTFILES)}/scripts/batpipe")"
     export MANPAGER="less -R --use-color -Dd+r -Du+b"
   else
-    export MANPAGER="sh -c 'col -bx | batcat -l man'"
+    if command_exists bat; then
+      export MANPAGER="sh -c 'col -bx | bat -l man'"
+    elif command_exists batcat; then
+      export MANPAGER="sh -c 'col -bx | batcat -l man'"
+    else
+      noop
+    fi
   fi
 
   if command_exists rg; then
